@@ -1,0 +1,167 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>TTF → Roblox — Atlas Compiler</title>
+<meta name="description" content="Compile any TTF/OTF font into a Roblox-ready glyph atlas (PNG + Lua module) for the FancyText module — entirely in your browser.">
+<link rel="icon" href="data:,">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500;600&family=Inter:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+<div class="registration-marks" aria-hidden="true">
+  <span class="mark tl"></span><span class="mark tr"></span>
+  <span class="mark bl"></span><span class="mark br"></span>
+</div>
+
+<header class="site-head">
+  <div class="wrap">
+    <div class="brand">
+      <span class="brand-mark">⌗</span>
+      <span class="brand-name">TTF&nbsp;→&nbsp;ROBLOX</span>
+    </div>
+    <a class="brand-link" href="https://github.com/TonyCifer/fancy-text" target="_blank" rel="noopener">fancy-text ↗</a>
+  </div>
+</header>
+
+<main>
+
+  <section class="hero wrap">
+    <p class="eyebrow">Plate 01 · Glyph Atlas Compiler</p>
+    <h1>Set any typeface for <span>FancyText</span>, right in the browser.</h1>
+    <p class="lede">Drop in a <code>.ttf</code> or <code>.otf</code> and this page rasterizes every glyph, packs it into a texture sheet, and writes the accompanying Lua metadata — the same two files the offline BMFont pipeline produced, compiled entirely on your machine.</p>
+  </section>
+
+  <section class="wrap">
+    <div class="plate" id="dropPlate">
+      <div class="crop tl"></div><div class="crop tr"></div><div class="crop bl"></div><div class="crop br"></div>
+
+      <div class="dropzone" id="dropzone" tabindex="0" role="button" aria-label="Choose a font file">
+        <input type="file" id="fileInput" accept=".ttf,.otf,font/ttf,font/otf" hidden>
+        <p class="dz-title" id="dzTitle">Drop a .TTF or .OTF here</p>
+        <p class="dz-sub">or click to browse — nothing leaves your browser</p>
+        <p class="dz-font" id="dzFontName" hidden></p>
+      </div>
+
+      <div class="specs" id="specs">
+        <div class="spec-row">
+          <label for="fontSize">Font size <span class="unit">px</span></label>
+          <input type="number" id="fontSize" value="64" min="8" max="256" step="1">
+        </div>
+        <div class="spec-row">
+          <label for="atlasSize">Atlas size</label>
+          <select id="atlasSize">
+            <option value="512">512 × 512</option>
+            <option value="1024">1024 × 1024</option>
+            <option value="2048" selected>2048 × 2048</option>
+            <option value="4096">4096 × 4096</option>
+          </select>
+        </div>
+        <div class="spec-row">
+          <label for="padding">Padding <span class="unit">px</span></label>
+          <input type="number" id="padding" value="2" min="0" max="16" step="1">
+        </div>
+        <div class="spec-row">
+          <label for="charset">Character set</label>
+          <select id="charset">
+            <option value="ascii" selected>Printable ASCII (32–126)</option>
+            <option value="latin1">ASCII + Latin-1 Supplement (32–255)</option>
+            <option value="custom">Custom codepoint range</option>
+          </select>
+        </div>
+        <div class="spec-row" id="customRangeRow" hidden>
+          <label>Range</label>
+          <div class="range-pair">
+            <input type="number" id="rangeFrom" value="32" min="0" max="65535">
+            <span>–</span>
+            <input type="number" id="rangeTo" value="126" min="0" max="65535">
+          </div>
+        </div>
+      </div>
+
+      <button class="compile-btn" id="compileBtn" disabled>Compile Atlas →</button>
+      <p class="status" id="status" aria-live="polite"></p>
+    </div>
+  </section>
+
+  <section class="wrap output" id="output" hidden>
+
+    <div class="plate">
+      <div class="crop tl"></div><div class="crop tr"></div><div class="crop bl"></div><div class="crop br"></div>
+      <p class="plate-label">Plate 02 · Specimen Sheet</p>
+
+      <div class="specimen-layout">
+        <div class="atlas-frame">
+          <div class="atlas-checker" id="atlasChecker">
+            <canvas id="atlasCanvas"></canvas>
+            <div class="hit-layer" id="hitLayer"></div>
+          </div>
+        </div>
+
+        <aside class="readout" id="readout">
+          <p class="readout-title">Readout</p>
+          <dl id="readoutBody">
+            <div class="ro-row"><dt>glyphs</dt><dd id="roGlyphs">—</dd></div>
+            <div class="ro-row"><dt>occupancy</dt><dd id="roOccupancy">—</dd></div>
+          </dl>
+          <p class="readout-hint">Hover a glyph on the sheet for its metrics.</p>
+        </aside>
+      </div>
+
+      <p class="warning" id="overflowWarning" hidden></p>
+    </div>
+
+    <div class="plate">
+      <div class="crop tl"></div><div class="crop tr"></div><div class="crop bl"></div><div class="crop br"></div>
+      <p class="plate-label">Plate 03 · Proof Line</p>
+      <p class="proof-note">Rendered directly from the packed atlas — this is what FancyText will draw in Roblox.</p>
+      <input type="text" id="proofText" value="The quick brown fox jumps — 0123456789" maxlength="120">
+      <div class="proof-frame">
+        <canvas id="proofCanvas" height="90"></canvas>
+      </div>
+    </div>
+
+    <div class="plate">
+      <div class="crop tl"></div><div class="crop tr"></div><div class="crop bl"></div><div class="crop br"></div>
+      <p class="plate-label">Plate 04 · Export</p>
+
+      <div class="export-grid">
+        <div class="spec-row">
+          <label for="assetId">Roblox image asset id</label>
+          <input type="text" id="assetId" placeholder="0" inputmode="numeric">
+        </div>
+        <p class="export-hint">Upload the PNG to Roblox as a Decal/Image first, then paste the resulting asset id here — it's written straight into the Lua module as <code>rbxassetid://…</code>. You can change this and re-download the module without recompiling.</p>
+      </div>
+
+      <div class="download-row">
+        <button class="download-btn" id="downloadPng">Download <strong id="pngName">atlas.png</strong></button>
+        <button class="download-btn" id="downloadLua">Download <strong id="luaName">atlas.lua</strong></button>
+      </div>
+    </div>
+
+  </section>
+
+  <section class="wrap instructions">
+    <p class="eyebrow">Using it in Roblox</p>
+    <ol>
+      <li><strong>Compile</strong> the atlas above and download both files.</li>
+      <li><strong>Upload</strong> the PNG in Studio or on the Creator Dashboard as a Decal/Image, and copy the asset id it's given.</li>
+      <li><strong>Paste</strong> that id into the asset id field above and download the Lua module again — it now points at your uploaded texture.</li>
+      <li><strong>Place</strong> the <code>.lua</code> file inside <code>FancyText/Fonts/</code> in your Roblox project, then reference it by name from the FancyText module.</li>
+    </ol>
+  </section>
+
+</main>
+
+<footer class="wrap">
+  <p>Unofficial browser port of <a href="https://github.com/TonyCifer/fancy-text/tree/main/TTFToRoblox" target="_blank" rel="noopener">TonyCifer/fancy-text · TTFToRoblox</a>. Fonts are parsed and rasterized locally with <a href="https://opentype.js.org/" target="_blank" rel="noopener">opentype.js</a> — nothing is uploaded anywhere.</p>
+</footer>
+
+<script src="https://cdn.jsdelivr.net/npm/opentype.js@1.3.4/dist/opentype.min.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
