@@ -81,6 +81,13 @@
             <input type="number" id="rangeTo" value="126" min="0" max="65535">
           </div>
         </div>
+        <div class="spec-row toggle-row span-2">
+          <label class="toggle-label">
+            <input type="checkbox" id="occupyMax">
+            <span>Occupy max</span>
+          </label>
+          <p class="toggle-hint">Locks the atlas to 1024 × 1024 and auto-finds the largest font size that still packs every selected glyph in, for maximum occupancy. Overrides font size and atlas size below.</p>
+        </div>
       </div>
 
       <button class="compile-btn" id="compileBtn" disabled>Compile Atlas →</button>

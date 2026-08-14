@@ -115,6 +115,26 @@ h1 span{ color:var(--brass); font-style:italic; }
 .range-pair input{ width:100%; }
 .range-pair span{ color:var(--ink-soft); }
 
+.spec-row.span-2{ grid-column:1 / -1; }
+.toggle-row{ border-top:1px dotted var(--line); padding-top:16px; margin-top:4px; }
+.toggle-label{
+  display:flex !important; flex-direction:row !important; align-items:center; gap:10px;
+  font-family:var(--mono); font-size:.86rem; text-transform:none; letter-spacing:0;
+  color:var(--ink); cursor:pointer;
+}
+.toggle-label input[type="checkbox"]{
+  appearance:none; width:18px; height:18px; border:1.5px solid var(--line);
+  background:var(--paper); position:relative; cursor:pointer; flex:0 0 auto;
+}
+.toggle-label input[type="checkbox"]:checked{ background:var(--brass); border-color:var(--brass); }
+.toggle-label input[type="checkbox"]:checked::after{
+  content:""; position:absolute; left:5px; top:1px; width:5px; height:9px;
+  border:solid var(--paper); border-width:0 2px 2px 0; transform:rotate(45deg);
+}
+.toggle-label input[type="checkbox"]:focus-visible{ outline:2px solid var(--blueprint); outline-offset:2px; }
+.toggle-hint{ margin:8px 0 0; color:var(--ink-soft); font-size:.8rem; max-width:56ch; }
+.spec-row input:disabled, .spec-row select:disabled{ opacity:.45; cursor:not-allowed; }
+
 /* ---------- compile button ---------- */
 .compile-btn{
   display:block; width:100%; margin-top:28px;

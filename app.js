@@ -86,6 +86,16 @@
     customRow.hidden = charsetSel.value !== "custom";
   });
 
+  const occupyMaxEl = $("occupyMax");
+  const fontSizeEl = $("fontSize");
+  const atlasSizeEl = $("atlasSize");
+  occupyMaxEl.addEventListener("change", () => {
+    const on = occupyMaxEl.checked;
+    fontSizeEl.disabled = on;
+    atlasSizeEl.disabled = on;
+    if (on) atlasSizeEl.value = "1024";
+  });
+
   // ---------------- codepoint sets ----------------
 
   function codepointList() {
@@ -168,6 +178,37 @@
     return { packed, overflow };
   }
 
+  // ---------------- auto-fit (Occupy max) ----------------
+
+  // Does every requested codepoint pack into atlasSize at this font size
+  // with zero overflow? Cheap: metrics + packing only, no rasterizing.
+  function fitsAtSize(codes, fontSize, atlasSize, padding) {
+    const inked = [];
+    for (const code of codes) {
+      const m = getGlyphMetrics(loadedFont, code, fontSize);
+      if (m && m.width > 0 && m.height > 0) inked.push(m);
+    }
+    const { overflow } = packGlyphs(inked, atlasSize, padding);
+    return overflow.length === 0;
+  }
+
+  // Binary search the largest integer font size that still fits, so the
+  // atlas ends up as full as the packer can manage (max occupancy).
+  function findMaxFittingFontSize(codes, atlasSize, padding, minSize, maxSize) {
+    if (!fitsAtSize(codes, minSize, atlasSize, padding)) return minSize;
+    let lo = minSize, hi = maxSize, best = minSize;
+    while (lo <= hi) {
+      const mid = (lo + hi) >> 1;
+      if (fitsAtSize(codes, mid, atlasSize, padding)) {
+        best = mid;
+        lo = mid + 1;
+      } else {
+        hi = mid - 1;
+      }
+    }
+    return best;
+  }
+
   // ---------------- compile ----------------
 
   compileBtn.addEventListener("click", () => {
@@ -181,13 +222,23 @@
   });
 
   function compileAtlas() {
-    const fontSize  = clampInt($("fontSize").value, 8, 256, 64);
-    const atlasSize = parseInt($("atlasSize").value, 10);
-    const padding   = clampInt($("padding").value, 0, 16, 2);
+    const padding = clampInt($("padding").value, 0, 16, 2);
+    const codes = codepointList();
+    const occupyMax = occupyMaxEl.checked;
+
+    let fontSize, atlasSize;
+    if (occupyMax) {
+      atlasSize = 1024;
+      setStatus("Occupy max: finding the largest font size that still fits…");
+      fontSize = findMaxFittingFontSize(codes, atlasSize, padding, 8, 1024);
+      fontSizeEl.value = fontSize;
+    } else {
+      fontSize = clampInt(fontSizeEl.value, 8, 256, 64);
+      atlasSize = parseInt(atlasSizeEl.value, 10);
+    }
 
     setStatus("Rasterizing glyphs…");
 
-    const codes = codepointList();
     const metrics = [];
     for (const code of codes) {
       const m = getGlyphMetrics(loadedFont, code, fontSize);
